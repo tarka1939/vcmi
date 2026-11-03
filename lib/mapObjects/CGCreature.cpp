@@ -366,10 +366,11 @@ int CGCreature::takenAction(const CGHeroInstance *h, bool allowJoin) const
 
 	for(const auto & elem : h->Slots())
 	{
-		bool isOurUpgrade = vstd::contains(getCreature()->upgrades, elem.second->getCreatureID());
-		bool isOurDowngrade = vstd::contains(elem.second->getCreature()->upgrades, getCreatureID());
+		bool isUs = elem.second->getCreatureID() == getCreatureID();
+		bool isOurUpgrade = getCreature()->isMyDirectOrIndirectUpgrade(elem.second->getCreature());
+		bool isOurDowngrade = elem.second->getCreature()->isMyDirectOrIndirectUpgrade(getCreature());
 
-		if(isOurUpgrade || isOurDowngrade)
+		if(isUs || isOurUpgrade || isOurDowngrade)
 			count += elem.second->getCount();
 		totalCount += elem.second->getCount();
 	}
