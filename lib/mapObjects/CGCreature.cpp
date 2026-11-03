@@ -361,26 +361,7 @@ int CGCreature::takenAction(const CGHeroInstance *h, bool allowJoin) const
 	else
 		powerFactor = -3;
 
-	int count = 0; //how many creatures of similar kind has hero
-	int totalCount = 0;
-
-	for(const auto & elem : h->Slots())
-	{
-		bool isUs = elem.second->getCreatureID() == getCreatureID();
-		bool isOurUpgrade = getCreature()->isMyDirectOrIndirectUpgrade(elem.second->getCreature());
-		bool isOurDowngrade = elem.second->getCreature()->isMyDirectOrIndirectUpgrade(getCreature());
-
-		if(isUs || isOurUpgrade || isOurDowngrade)
-			count += elem.second->getCount();
-		totalCount += elem.second->getCount();
-	}
-
-	int sympathy = 0; // 0 if hero have no similar creatures
-	if(count)
-		sympathy++; // 1 - if hero have at least 1 similar creature
-	if(count*2 > totalCount)
-		sympathy++; // 2 - hero have similar creatures more that 50%
-
+	int sympathy = getSympathy(h);
 	int diplomacy = h->valOfBonuses(BonusType::WANDERING_CREATURES_JOIN_BONUS);
 	int charisma = powerFactor + diplomacy + sympathy;
 
@@ -406,6 +387,35 @@ int CGCreature::takenAction(const CGHeroInstance *h, bool allowJoin) const
 		return FLEE;
 	else
 		return FIGHT;
+}
+
+int CGCreature::getSympathy(const CGHeroInstance * hero) const
+{
+	int count = 0; //how many creatures of similar kind has hero
+	int totalCount = 0;
+
+	for(const auto & elem : hero->Slots())
+	{
+		bool isUs = elem.second->getCreatureID() == getCreatureID();
+		bool isOurUpgrade = getCreature()->isMyDirectOrIndirectUpgrade(elem.second->getCreature());
+		bool isOurDowngrade = elem.second->getCreature()->isMyDirectOrIndirectUpgrade(getCreature());
+
+		if(isUs || isOurUpgrade || isOurDowngrade)
+			count += elem.second->getCount();
+		totalCount += elem.second->getCount();
+	}
+
+	int sympathy = 0; // 0 if hero have no similar creatures
+	if(count)
+		sympathy++; // 1 - if hero have at least 1 similar creature
+	if(count*2 > totalCount)
+		sympathy++; // 2 - hero have similar creatures more that 50%
+
+	int sameFactionBonus = static_cast<int>(cb->getSettings().getInteger(EGameSettings::CREATURES_JOINING_SAME_FACTION_BONUS));
+	if(sameFactionBonus != 0 && hero->getFactionID() == getCreature()->getFactionID())
+		sympathy += sameFactionBonus;
+
+	return sympathy;
 }
 
 void CGCreature::fleeDecision(IGameEventCallback & gameEvents, const CGHeroInstance *h, ui32 pursue) const

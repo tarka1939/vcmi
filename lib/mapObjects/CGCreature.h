@@ -67,6 +67,8 @@ public:
 	CreatureID getCreatureID() const;
 	const CCreature * getCreature() const;
 	TQuantity getJoiningAmount() const;
+	/// Bonus to the willingness of these creatures to join the hero, based on creatures in his army and on his faction
+	int getSympathy(const CGHeroInstance * hero) const;
 
 	//stack formation depends on position,
 	bool containsUpgradedStack() const;

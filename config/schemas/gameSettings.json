@@ -130,7 +130,8 @@
 				"allowRandomSpecialWeeks" :           { "type" : "boolean" },
 				"allowAllForDoubleMonth" :            { "type" : "boolean" },
 				"allowJoiningForFree" :               { "type" : "boolean" },
-				"joiningPercentage" :                 { "type" : "number" }
+				"joiningPercentage" :                 { "type" : "number" },
+				"joiningSameFactionBonus" :           { "type" : "number" }
 			}
 		},
 		"dwellings": {

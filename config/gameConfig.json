@@ -712,7 +712,10 @@
 			"allowJoiningForFree" : true,
 			// percent of stack amount that joins player per each successful join (does not decrease cost when joining for gold), if 0 or lower creatures never join for free or gold
 			// NOTE: on HotA maps this setting has no effect on units placed in map editor, preset value from h3m will be used instead
-			"joiningPercentage" : 100
+			"joiningPercentage" : 100,
+			// added to the sympathy of wandering creatures towards a hero that has the same faction (town) as these creatures, making them more likely to join. 0 disables the bonus
+			// NOTE: heroes always belong to some town faction, so creatures of neutral faction never get this bonus
+			"joiningSameFactionBonus" : 0
 		},
 		
 		"dwellings" :
