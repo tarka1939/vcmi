@@ -24,6 +24,10 @@
 #include "../networkPacks/PacksForClientBattle.h"
 #include "../networkPacks/StackLocation.h"
 #include "../serializer/JsonSerializeFormat.h"
+#include "../texts/CGeneralTextHandler.h"
+#include "../texts/MetaString.h"
+#include "../GameLibrary.h"
+#include "../entities/ResourceTypeHandler.h"
 
 #include <vstd/RNG.h>
 
@@ -55,6 +59,7 @@ void CRewardableObject::onHeroVisit(IGameEventCallback & gameEvents, const CGHer
 
 	if (!isGuarded())
 	{
+		claimByHero(gameEvents, hero);
 		doHeroVisit(gameEvents, hero);
 	}
 	else if (configuration.forceCombat)
@@ -91,6 +96,7 @@ void CRewardableObject::battleFinished(IGameEventCallback & gameEvents, const CG
 			gameEvents.eraseStack(StackLocation(id, stacks.begin()->first));
 		}
 
+		claimByHero(gameEvents, hero);
 		doHeroVisit(gameEvents, hero);
 	}
 }
@@ -207,6 +213,9 @@ bool CRewardableObject::wasVisited(const CGHeroInstance * h) const
 std::string CRewardableObject::getDisplayTextImpl(PlayerColor player, const CGHeroInstance * hero, bool includeDescription) const
 {
 	std::string result = getObjectName();
+
+	if (tempOwner.isValidPlayer() && isClaimable())
+		result += "\n" + LIBRARY->generaltexth->arraytxt[23 + tempOwner.getNum()];
 
 	if (includeDescription)
 	{
@@ -365,6 +374,9 @@ void CRewardableObject::setPropertyDer(ObjProperty what, ObjPropertyID identifie
 
 void CRewardableObject::newTurn(IGameEventCallback & gameEvents, IGameRandomizer & gameRandomizer) const
 {
+	// configuration that is valid after this call, to pay owner the same as a visitor would get this week
+	Rewardable::Configuration currentConfiguration = configuration;
+
 	if (configuration.resetParameters.period != 0 && cb->getDate(Date::DAY) > 1 && ((cb->getDate(Date::DAY)-1) % configuration.resetParameters.period) == 0)
 	{
 		if (configuration.resetParameters.rewards)
@@ -372,6 +384,7 @@ void CRewardableObject::newTurn(IGameEventCallback & gameEvents, IGameRandomizer
 			auto handler = std::dynamic_pointer_cast<const CRewardableConstructor>(getObjectHandler());
 			auto newConfiguration = handler->generateConfiguration(cb, gameRandomizer, ID, configuration.variables.preset);
 			gameEvents.setRewardableObjectConfiguration(id, newConfiguration);
+			currentConfiguration = newConfiguration;
 		}
 		if (configuration.resetParameters.visitors)
 		{
@@ -380,6 +393,69 @@ void CRewardableObject::newTurn(IGameEventCallback & gameEvents, IGameRandomizer
 			gameEvents.sendAndApply(cov);
 		}
 	}
+
+	if (cb->getDate(Date::DAY) > 1 && cb->getDate(Date::DAY_OF_WEEK) == 1 && tempOwner.isValidPlayer() && isClaimable())
+		payClaimIncome(gameEvents, currentConfiguration);
+}
+
+bool CRewardableObject::isClaimable() const
+{
+	const std::string typeName = getObjectHandler()->getTypeName();
+	for (const auto & entry : cb->getSettings().getValue(EGameSettings::MAP_OBJECTS_CLAIMABLE_WEEKLY_BUILDINGS).Vector())
+	{
+		if (entry.String() == typeName)
+			return true;
+	}
+	return false;
+}
+
+TResources CRewardableObject::getClaimIncome(const Rewardable::Configuration & config, int day)
+{
+	for (const auto & info : config.info)
+	{
+		if (info.visitType != Rewardable::EEventType::EVENT_FIRST_VISIT || info.reward.resources.nonZero() == false)
+			continue;
+
+		if (info.limiter.daysPassed != 0 && day < info.limiter.daysPassed)
+			continue;
+
+		return info.reward.resources;
+	}
+	return TResources();
+}
+
+void CRewardableObject::claimByHero(IGameEventCallback & gameEvents, const CGHeroInstance * hero) const
+{
+	if (!isClaimable() || cb->getPlayerRelations(hero->getOwner(), getOwner()) != PlayerRelations::ENEMIES)
+		return;
+
+	gameEvents.setOwner(this, hero->getOwner());
+
+	InfoWindow iw;
+	iw.player = hero->getOwner();
+	iw.text = MetaString::createFromTextID("vcmi.claimableBuilding.claimed");
+	iw.text.replaceRawString(getObjectName());
+	gameEvents.showInfoDialog(&iw);
+}
+
+void CRewardableObject::payClaimIncome(IGameEventCallback & gameEvents, const Rewardable::Configuration & source) const
+{
+	const TResources income = getClaimIncome(source, cb->getDate(Date::DAY));
+	if (!income.nonZero())
+		return;
+
+	gameEvents.giveResources(getOwner(), income);
+
+	InfoWindow iw;
+	iw.player = getOwner();
+	iw.text = MetaString::createFromTextID("vcmi.claimableBuilding.income");
+	iw.text.replaceRawString(getObjectName());
+	for (const auto & res : LIBRARY->resourceTypeHandler->getAllObjects())
+	{
+		if (income[res] > 0)
+			iw.components.emplace_back(ComponentType::RESOURCE, res, income[res]);
+	}
+	gameEvents.showInfoDialog(&iw);
 }
 
 void CRewardableObject::initObj(IGameRandomizer & gameRandomizer)

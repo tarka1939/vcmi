@@ -41,6 +41,11 @@ protected:
 	void serializeJsonOptions(JsonSerializeFormat & handler) override;
 	
 	std::string getDisplayTextImpl(PlayerColor player, const CGHeroInstance * hero, bool includeDescription) const;
+
+	/// Flags this object for owner of the hero, if it is claimable and not yet owned by him
+	void claimByHero(IGameEventCallback & gameEvents, const CGHeroInstance * hero) const;
+	/// Gives claim income of given configuration to the owner
+	void payClaimIncome(IGameEventCallback & gameEvents, const Rewardable::Configuration & source) const;
 	std::string getScoutedDescriptionMessage(const CGHeroInstance * hero) const;
 	std::string getGenericDescriptionMessage() const;
 	std::string getDescriptionMessage(PlayerColor player, const CGHeroInstance * hero) const;
@@ -77,6 +82,13 @@ public:
 	bool isCoastVisitable() const override;
 
 	void initializeGuards();
+
+	/// Returns true if a visiting hero claims this object for his player, see MAP_OBJECTS_CLAIMABLE_WEEKLY_BUILDINGS
+	bool isClaimable() const;
+
+	/// Returns resources that owner of a claimed object gets at the start of a week:
+	/// those of the first reward that gives resources and whose limiter allows it on given day
+	static TResources getClaimIncome(const Rewardable::Configuration & config, int day);
 	
 	void setPropertyDer(ObjProperty what, ObjPropertyID identifier) override;
 

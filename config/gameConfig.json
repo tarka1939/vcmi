@@ -735,7 +735,10 @@
 			// Allow behavior that emulates h3 bug where quest from Seer Hut or Border Guard can take entire army from hero
 			// WARNING: handling of heroes without armies is not tested and may lead to bugs or crashes! Use at own risk!
 			// If this option is off, quests will only allow taking entire army if quest reward also gives creatures
-			"h3BugQuestTakesEntireArmy" : false
+			"h3BugQuestTakesEntireArmy" : false,
+			// type names of objects (e.g. windmill) that a visiting hero claims for his player. At the start of every week, the owner receives the resources
+			// that the object would give to a visitor that week. Only objects with a resource-only reward make sense here. Empty list disables claiming
+			"claimableWeeklyBuildings" : [ "windmill", "waterWheel", "mysticalGarden" ]
 		},
 
 		"markets" : 
